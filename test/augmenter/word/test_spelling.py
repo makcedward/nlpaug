@@ -25,6 +25,13 @@ class TestSpelling(unittest.TestCase):
         aug.augment(text)
         self.assertTrue(True)
 
+    def test_default_dictionary_has_no_wiki_markup(self):
+        model = naw.SpellingAug(include_reverse=False).model
+        for word, candidates in model.dict.items():
+            self.assertNotIn('[[', word)
+            for candidate in candidates:
+                self.assertNotIn('[[', candidate)
+
     def test_oov(self):
         text = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
