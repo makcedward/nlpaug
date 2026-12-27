@@ -65,7 +65,7 @@ class TfIdf(WordStatistics):
         # Find number of documents where token t appears
         word_cnt_in_doc = {}
         for tokens in docs_tokens:
-            for t in tokens:
+            for t in dict.fromkeys(tokens):
                 if t not in word_cnt_in_doc:
                     word_cnt_in_doc[t] = 0
                 word_cnt_in_doc[t] += 1
@@ -90,8 +90,12 @@ class TfIdf(WordStatistics):
                 self.w2tfidf[t] += 1 / len(tokens) * self.w2idf[t]
 
         if self.normalize:
-            tfidf_scores = list(self.w2tfidf.values())
-            tfidf_scores = self._normalize(np.array(tfidf_scores))
+            tfidf_scores = np.array(list(self.w2tfidf.values()))
+            if tfidf_scores.size and np.all(tfidf_scores == tfidf_scores[0]):
+                # Equal training scores have no preferred replacement word.
+                tfidf_scores = np.full(tfidf_scores.shape, 1 / tfidf_scores.size)
+            else:
+                tfidf_scores = self._normalize(tfidf_scores)
             for i, t in enumerate(self.w2tfidf):
                 self.w2tfidf[t] = tfidf_scores[i]
 
