@@ -32,7 +32,7 @@ class ShiftAug(AudioAugmenter):
 
     def _get_aug_shift(self):
         aug_shift = int(self.sampling_rate * self.duration)
-        if self.direction == 'right':
+        if self.direction == 'left':
             return -aug_shift
         elif self.direction == 'random':
             direction = self.sample(4)-1
