@@ -15,6 +15,6 @@ class Shift(Audio):
         # Set to silence for heading/ tailing
         if shift > 0:
             aug_data[:shift] = 0
-        else:
+        elif shift < 0:
             aug_data[shift:] = 0
         return aug_data
