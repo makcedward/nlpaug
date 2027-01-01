@@ -133,6 +133,18 @@ class TestRandom(unittest.TestCase):
         self.assertEqual([log['new_start_pos'] for log in change_logs], [0, 0])
 
     # https://github.com/makcedward/nlpaug/issues/76
+    def test_swap_keeps_a_stopword_out_of_the_pair(self):
+        aug = naw.RandomWordAug(action='swap', stopwords=['not'], include_detail=True)
+        self.assertEqual(aug.swap('not helpful'), ('not helpful', []))
+
+    def test_swap_does_not_cross_a_protected_token(self):
+        aug = naw.RandomWordAug(action='swap', stopwords_regex=r'^ID[0-9]+$')
+        self.assertEqual(aug.swap('first ID42 last'), 'first ID42 last')
+
+    def test_swap_uses_the_only_eligible_pair(self):
+        aug = naw.RandomWordAug(action='swap', stopwords=['keep'], aug_max=1)
+        self.assertEqual(aug.swap('one keep two three'), 'one keep three two')
+
     def test_swap_one_token(self):
         texts = [
             'The'
