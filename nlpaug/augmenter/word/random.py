@@ -61,16 +61,19 @@ class RandomWordAug(WordAugmenter):
         change_seq = 0
         doc = Doc(data, self.tokenizer(data))
 
-        aug_idxes = self._get_random_aug_idxes(doc.get_original_tokens())
-
-        # https://github.com/makcedward/nlpaug/issues/76
-        if aug_idxes is None or len(aug_idxes) == 0 or doc.size() < 2:
+        # Both ends of a swap must be eligible. An isolated word cannot move
+        # without displacing a protected token or jumping over it.
+        eligible = self.pre_skip_aug(doc.get_original_tokens())
+        allowed = set(eligible)
+        candidates = [i for i in eligible if i - 1 in allowed or i + 1 in allowed]
+        aug_cnt = min(self.generate_aug_cnt(doc.size()), len(candidates))
+        if not aug_cnt:
             if self.include_detail:
                 return data, []
             return data
 
-        for aug_idx in aug_idxes:
-            swap_idx = self._get_swap_position(aug_idx, doc.size() - 1)
+        for aug_idx in self.sample(candidates, aug_cnt):
+            swap_idx = self._get_swap_position(aug_idx, allowed)
             change_seq += 1
             doc = self.change_case(doc, aug_idx, swap_idx, change_seq)
 
@@ -131,15 +134,12 @@ class RandomWordAug(WordAugmenter):
 
         return doc
 
-    def _get_swap_position(self, pos, token_length):
-        if pos == 0:
-            # Force swap with next character if it is first character
+    def _get_swap_position(self, pos, allowed):
+        if pos - 1 not in allowed:
             return pos + 1
-        elif pos == token_length:
-            # Force swap with previous character if it is last character
+        if pos + 1 not in allowed:
             return pos - 1
-        else:
-            return pos + self.sample([-1, 1], 1)[0]
+        return pos + self.sample([-1, 1], 1)[0]
 
     # https://arxiv.org/pdf/1703.02573.pdf, https://arxiv.org/pdf/1712.06751.pdf, https://arxiv.org/pdf/1806.09030.pdf
     # https://arxiv.org/pdf/1905.11268.pdf,
